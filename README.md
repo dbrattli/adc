@@ -2,7 +2,7 @@
 
 > Preserve the why in agent-written, human-reviewed code.
 
-- Specification version: **0.5.0**
+- Specification version: **0.6.0**
 - Canonical repository: <https://github.com/dbrattli/adc>
 
 Agent Decision Comments (ADCs) preserve durable engineering decisions and
@@ -81,7 +81,9 @@ assumption: upstream preserves source-line order — otherwise block positions a
 
 ### `tradeoff:`
 
-State both the accepted cost and the benefit.
+State both the accepted cost and the benefit. The cost is one that remains
+when the design is implemented correctly. Track known defects and deferred
+work as issues.
 
 ```text
 tradeoff: performs an O(n) copy per update to enable time-travel debugging
@@ -164,6 +166,9 @@ as errors; it is not a proof-trust auditor.
   `lean:` contains code rather than prose.
 - Keep prose present-tense, specific, falsifiable, and concise; follow local line
   length where practical. Do not restate code, types, or tests.
+- Normal prose states **what** the construct does for its callers. Directives
+  constrain **how** it may be implemented and changed. Neither describes how
+  the code works; the code does that.
 - Attach directives to the nearest governed construct. In documentation comments
   and docstrings, put normal prose first, then a blank line and the directives.
   Use ordinary comments when API documentation is unnecessary.
@@ -216,6 +221,25 @@ Add or update ADCs for:
 Skip obvious mechanics, type-enforced facts, trivial formatting/renaming or
 mechanical refactoring, generic advice that does not constrain this code,
 speculation that did not affect implementation, and per-function coverage.
+
+## Directives are not excuses
+
+Unenforced comments drift, and a labelled rationale can make a shortcut look
+deliberate.
+
+- When a directive would justify a workaround, a known defect, deferred work,
+  or bypassing a rule that a check enforces, fix the cause or change the rule
+  in review.
+- Prefer enforcement. When a type, test, lint rule, or `lean:` contract can
+  enforce a property, add it and keep only the rationale that remains.
+- Keep `assumption:` for beliefs the code cannot validate at reasonable cost;
+  validate the rest.
+
+```text
+decision: defers the update with a timer to avoid a layout race
+```
+
+This directive records an excuse: the race remains, and agents copy the pattern.
 
 ## Scope
 

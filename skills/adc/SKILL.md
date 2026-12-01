@@ -5,7 +5,7 @@ description: Apply Agent Decision Comments when changing or reviewing code in re
 
 # Agent Decision Comments
 
-- Specification version: **0.5.0** — <https://github.com/dbrattli/adc>
+- Specification version: **0.6.0** — <https://github.com/dbrattli/adc>
 - Purpose: preserve durable engineering intent beside the code it governs.
 - Use ordinary comments, documentation comments, or docstrings; no runtime
   dependency. All directives, including Lean, are optional.
@@ -41,6 +41,16 @@ generic advice, speculation, and comments added only for coverage.
 - Attach directives to the nearest governed construct. In documentation comments
   or docstrings, put normal prose first, then a blank line and the directives.
   Use ordinary comments when API documentation is unnecessary.
+- Normal prose states **what** the construct does for its callers. Directives
+  constrain **how** it may be implemented and changed. Neither describes how
+  the code works.
+- When a directive would justify a workaround, a known defect, deferred work,
+  or bypassing a rule that a check enforces, fix the cause instead.
+- When a type, test, lint rule, or `lean:` contract can enforce a property, add
+  it and keep only the rationale that remains.
+- A `tradeoff:` cost remains when the design is implemented correctly; track
+  defects and deferred work as issues. Keep `assumption:` for beliefs the code
+  cannot validate at reasonable cost.
 
 ```python
 # decision: processes events on one consumer to preserve arrival order
