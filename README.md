@@ -165,9 +165,9 @@ as errors; it is not a proof-trust auditor.
   `lean:` contains code rather than prose.
 - Keep prose present-tense, specific, falsifiable, and concise; follow local line
   length where practical. Do not restate code, types, or tests.
-- Normal prose states what the construct does for its callers. Directives
-  constrain how it may be implemented and changed. Neither narrates mechanics;
-  the code does that.
+- Normal prose states **what** the construct does for its callers. Directives
+  constrain **how** it may be implemented and changed. Neither describes how
+  the code works; the code does that.
 - Attach directives to the nearest governed construct. In documentation comments
   and docstrings, put normal prose first, then a blank line and the directives.
   Use ordinary comments when API documentation is unnecessary.

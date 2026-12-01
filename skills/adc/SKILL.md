@@ -41,8 +41,9 @@ generic advice, speculation, and comments added only for coverage.
 - Attach directives to the nearest governed construct. In documentation comments
   or docstrings, put normal prose first, then a blank line and the directives.
   Use ordinary comments when API documentation is unnecessary.
-- Normal prose states what the construct does for its callers. Directives
-  constrain how it may be implemented and changed. Neither narrates mechanics.
+- Normal prose states **what** the construct does for its callers. Directives
+  constrain **how** it may be implemented and changed. Neither describes how
+  the code works.
 - Never use a directive to justify a workaround, a known defect, deferred work,
   or bypassing a rule that a check enforces. Fix the cause instead.
 - When a type, test, lint rule, or `lean:` contract can enforce a property, add
