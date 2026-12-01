@@ -44,12 +44,13 @@ generic advice, speculation, and comments added only for coverage.
 - Normal prose states **what** the construct does for its callers. Directives
   constrain **how** it may be implemented and changed. Neither describes how
   the code works.
-- Never use a directive to justify a workaround, a known defect, deferred work,
-  or bypassing a rule that a check enforces. Fix the cause instead.
+- When a directive would justify a workaround, a known defect, deferred work,
+  or bypassing a rule that a check enforces, fix the cause instead.
 - When a type, test, lint rule, or `lean:` contract can enforce a property, add
   it and keep only the rationale that remains.
-- A `tradeoff:` cost is inherent to the chosen design. Keep `assumption:` for
-  beliefs the code cannot validate at reasonable cost.
+- A `tradeoff:` cost remains when the design is implemented correctly; track
+  defects and deferred work as issues. Keep `assumption:` for beliefs the code
+  cannot validate at reasonable cost.
 
 ```python
 # decision: processes events on one consumer to preserve arrival order

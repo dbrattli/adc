@@ -81,8 +81,9 @@ assumption: upstream preserves source-line order — otherwise block positions a
 
 ### `tradeoff:`
 
-State both the accepted cost and the benefit. The cost is inherent to the
-chosen design; a known defect or deferred work is not a tradeoff.
+State both the accepted cost and the benefit. The cost is one that remains
+when the design is implemented correctly. Track known defects and deferred
+work as issues.
 
 ```text
 tradeoff: performs an O(n) copy per update to enable time-travel debugging
@@ -226,9 +227,9 @@ speculation that did not affect implementation, and per-function coverage.
 Unenforced comments drift, and a labelled rationale can make a shortcut look
 deliberate.
 
-- Do not use a directive to justify a workaround, a known defect, deferred
-  work, or bypassing a rule that a check enforces. Fix the cause, or change the
-  rule in review.
+- When a directive would justify a workaround, a known defect, deferred work,
+  or bypassing a rule that a check enforces, fix the cause or change the rule
+  in review.
 - Prefer enforcement. When a type, test, lint rule, or `lean:` contract can
   enforce a property, add it and keep only the rationale that remains.
 - Keep `assumption:` for beliefs the code cannot validate at reasonable cost;
