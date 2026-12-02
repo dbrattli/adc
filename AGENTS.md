@@ -3,7 +3,7 @@
 ## Project Structure & Module Organization
 
 This is a documentation-first repository for the Agent Decision Comments
-convention. `README.md` is the canonical specification: it defines the five
+convention. `README.md` is the canonical specification: it defines the seven
 directives, their format, scope, examples, review workflow, and current version.
 `skills/adc/SKILL.md` is the compact operational convention. Skill-aware agents
 install it directly; other adopting repositories copy it to `ADC.md`. Agents
@@ -42,12 +42,14 @@ Write concise Markdown with ATX headings (`## Heading`), fenced code blocks
 with language tags, and hyphenated bullets. Follow the existing prose style:
 short paragraphs, direct present-tense statements, and one sentence per line
 when practical. Use the exact lowercase directive labels `decision:`,
-`invariant:`, `assumption:`, `tradeoff:`, and `lean:`. Examples should demonstrate
+`invariant:`, `assumption:`, `tradeoff:`, `lean:`, `checked-by:`, and
+`specified-by:`. Examples should demonstrate
 non-obvious rationale rather than restate code behavior. The Markdownlint
-configuration excludes code blocks from `MD013`; directives must remain on one
-physical line. In docstrings and documentation comments, place normal prose
-before the directives with a blank line between them. Use ordinary comments for
-directive-only examples.
+configuration excludes code blocks from `MD013`; a prose directive may continue
+on indented, unlabelled lines, while `lean:`, `checked-by:`, and `specified-by:`
+stay on one physical line. In docstrings and documentation comments, place
+normal prose before the directives with a blank line between them. Use ordinary
+comments for directive-only examples.
 
 ## Testing Guidelines
 
