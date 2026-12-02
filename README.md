@@ -2,7 +2,7 @@
 
 > Preserve the why in agent-written, human-reviewed code.
 
-- Specification version: **0.6.0**
+- Specification version: **0.7.0**
 - Canonical repository: <https://github.com/dbrattli/adc>
 
 Agent Decision Comments (ADCs) preserve durable engineering decisions and
@@ -40,8 +40,9 @@ reference; `SKILL.md` is the operational summary.
 
 ## The vocabulary
 
-All five labels are optional. Start with `decision:` and `invariant:`; add other
-labels only when they convey useful intent.
+All seven labels are optional. Start with `decision:` and `invariant:`; add other
+labels only when they convey useful intent. An `invariant:` names what checks it
+with `checked-by:`.
 
 ```text
 decision:    A deliberate choice and the reason for it.
@@ -49,6 +50,9 @@ invariant:   A falsifiable property that the code must preserve.
 assumption:  An external belief that this code does not guarantee.
 tradeoff:    A cost accepted in exchange for a benefit.
 lean:        A formal specification or supporting declaration written in Lean.
+
+checked-by:    The check that fails when the invariant above it is violated.
+specified-by:  The model that states the invariant above it formally.
 ```
 
 ### `decision:`
@@ -63,7 +67,8 @@ decision: prepends during the fold to avoid repeatedly copying the accumulated l
 ### `invariant:`
 
 State a property that must survive future changes, specific enough to challenge
-and, where practical, test or check with a tool.
+and to check. Name the check with `checked-by:`; see
+[Enforcement](#enforcement).
 
 ```text
 invariant: blocks accumulate in reverse order and are reversed exactly once
@@ -93,6 +98,18 @@ tradeoff: performs an O(n) copy per update to enable time-travel debugging
 
 Use Lean types, predicates, or supporting declarations to make intent precise.
 Adopting ADC does not require Lean or a verification toolchain.
+A `lean:` contract specifies; it does not enforce. Lean never runs the host
+program, so a contract cannot fail when the implementation changes.
+Enforcement comes from the check that `checked-by:` names.
+
+Write a contract where it says something the implementation does not:
+
+- an algebraic law, such as idempotence, a round trip, or conservation of a total;
+- a safety property of a state machine, stated over its transitions;
+- a contract that several implementations share, such as the two sides of a port.
+
+A contract that restates one implementation's definition adds no information;
+leave that property to prose and a test.
 A model represents program values and states; a contract defines their allowed
 relationships.
 `invariant:` states a human-readable property; `lean:` can formalize that
@@ -105,20 +122,21 @@ proofs or duplicate implementation algorithms unless requested. Keep parameter
 correspondence and modeling limits brief.
 
 ```fsharp
-/// Transform each item, preserving its position on successful return.
-/// f models the callback; xs and ys model the input and output sequences.
+/// Keep the items that satisfy the predicate, in their original order.
+/// filter models this function; p models keep and xs models items.
 ///
-/// decision: specifies elementwise correspondence because equal counts permit incorrect results
-/// lean: `def MapContract (f : α → β) (xs : List α) (ys : List β) : Prop := ys = xs.map f`
-let map f items = List.map f items
+/// invariant: filtering a second time with the same predicate changes nothing
+/// checked-by: tests/BatchTests.fs "filtering twice equals filtering once"
+/// lean: `def FilterIdempotent (filter : (α → Bool) → List α → List α) : Prop := ∀ p xs, filter p (filter p xs) = filter p xs`
+let filter keep items = List.filter keep items
 ```
 
 - Reuse domain type names where practical. Contract names may differ, such as
-  `MapContract` for `map`; explain correspondence nearby. Names and adjacency aid
-  review but do not verify the connection.
-- Adjacent definitions need no extra reference. For separate models, reference
-  the qualified Lean name and file in prose or an `invariant:`. `model:` and
-  `ref:` are not ADC directives.
+  `FilterIdempotent` for `filter`; explain correspondence nearby. Names and
+  adjacency aid review but do not verify the connection.
+- Adjacent definitions need no extra reference: a `lean:` line that follows an
+  `invariant:` and its pointers is its specification. For a model in another
+  file, name it with `specified-by:`. `model:` and `ref:` are not ADC directives.
 - Write one Lean command per `lean:` line, raw or inside one pair of Markdown
   backticks. Remove the backticks before checking.
 - Use fenced `lean` blocks only for explicitly requested multiline
@@ -162,8 +180,11 @@ as errors; it is not a proof-trust auditor.
 <label>: <statement> [— <reason or consequence>]
 ```
 
-- Use one directive and one statement per physical line; repeat labels as needed.
+- Use one directive and one statement per line; repeat labels as needed.
   `lean:` contains code rather than prose.
+- Continue a long prose directive on the next line of the same comment block
+  with extra indentation and no label. `lean:`, `checked-by:`, and
+  `specified-by:` lines do not continue.
 - Keep prose present-tense, specific, falsifiable, and concise; follow local line
   length where practical. Do not restate code, types, or tests.
 - Normal prose states **what** the construct does for its callers. Directives
@@ -184,6 +205,7 @@ def process_events(queue, handle):
     decision: processes events on one consumer to preserve arrival order
     decision: routes events through a queue to decouple producers from handler timing
     invariant: a handler finishes before the next event is dispatched
+    checked-by: tests/test_events.py "dispatches one event at a time"
     tradeoff: limits throughput to preserve deterministic processing
     """
     while queue:
@@ -222,6 +244,63 @@ Skip obvious mechanics, type-enforced facts, trivial formatting/renaming or
 mechanical refactoring, generic advice that does not constrain this code,
 speculation that did not affect implementation, and per-function coverage.
 
+## Enforcement
+
+An unchecked invariant is a claim. Give each `invariant:` a `checked-by:` line
+directly below it, in the same comment block:
+
+```text
+invariant: every hotspot weight is positive and the weights of a callable add up
+  to its score
+checked-by: tests/CognitiveRuleTests.fs "has positive hotspot weights adding up to"
+```
+
+```text
+checked-by: <path> "<literal>"
+checked-by: unchecked "<reason>"
+specified-by: <path> "<literal>"
+```
+
+`checked-by:` names something that runs against the implementation: a test, a
+test case, or a lint rule. `specified-by:` names a model, such as a Lean
+declaration or a TLA+ invariant. Repeat either line for several targets.
+
+- The path is relative to the repository root and names an existing file.
+- The literal occurs exactly once in that file, not counting `checked-by:` and
+  `specified-by:` lines, so a pointer may name a check in its own file.
+- For `checked-by:`, the literal is the check's reported name or a fixed
+  fragment of it, so a failing run can be matched to the pointer. A test
+  generated from a case table reports a name built from a template; quote the
+  template's fixed part.
+- Violating the invariant makes the named check fail. Other checks may fail
+  too; a pointer whose check passes on a violating change is wrong.
+- Name one check per invariant. When one test asserts several invariants, split
+  it so a failure names the property that broke.
+- An invariant that can be violated in two directions, such as counting too
+  many or too few, needs a check that fails in both.
+
+A model does not run the implementation, so `specified-by:` never replaces
+`checked-by:`. Connect a model to the code with a conformance test and name that
+test. A specified invariant with no conformance test is unchecked.
+
+```text
+invariant: at most one dispatch is in flight for a job
+specified-by: specs/Dispatch.tla "NoDoubleDispatch"
+checked-by: tests/test_dispatch.py "recorded transitions satisfy Step"
+```
+
+Use `checked-by: unchecked "<reason>"` when no check exists yet. It is a
+backlog entry, not an exemption: count these lines and do not let the count
+grow.
+
+A fact that a type enforces needs no `invariant:`; the compiler is its check.
+Keep only the rationale, as a `decision:`.
+
+A pointer that resolves can still name a weak check. To test one, change the
+code so that it violates the invariant and confirm that the named check fails.
+The author of the change should not have read the check first. Treat the result
+as review evidence; do not commit the changed code.
+
 ## Directives are not excuses
 
 Unenforced comments drift, and a labelled rationale can make a shortcut look
@@ -230,8 +309,8 @@ deliberate.
 - When a directive would justify a workaround, a known defect, deferred work,
   or bypassing a rule that a check enforces, fix the cause or change the rule
   in review.
-- Prefer enforcement. When a type, test, lint rule, or `lean:` contract can
-  enforce a property, add it and keep only the rationale that remains.
+- Prefer enforcement. When a type, test, or lint rule can enforce a property,
+  add it and keep only the rationale that remains.
 - Keep `assumption:` for beliefs the code cannot validate at reasonable cost;
   validate the rest.
 
@@ -266,6 +345,7 @@ policy while preserving the caller's input:
  *
  * decision: mutates a local accumulator despite the module's immutable-state policy to avoid intermediate arrays
  * invariant: the caller's input remains unchanged so it can be reused
+ * checked-by: tests/normalize.test.ts "leaves the input unchanged"
  * tradeoff: uses an explicit loop to avoid allocating mapped and filtered arrays
  */
 function normalize(lines: readonly string[]): string[] {
@@ -283,6 +363,8 @@ function normalize(lines: readonly string[]): string[] {
 Before changing code, read its active ADCs:
 
 - Preserve `invariant:` properties or explicitly justify changes.
+- Keep `checked-by:` and `specified-by:` pointers resolving; when a check or
+  model is renamed or split, update the pointer in the same change.
 - Preserve `lean:` contracts and parameter correspondence; explicitly review
   semantic changes and rerun adopted Lean checks.
 - Do not silently reverse `decision:` choices.
@@ -303,6 +385,7 @@ project accepted consequences into the code where they constrain changes.
 ```typescript
 // decision: stores money as integer minor units — preserves ADR-004 rounding semantics
 // invariant: persisted amounts never use binary floating-point representation
+// checked-by: tests/money.test.ts "persists amounts as integer minor units"
 ```
 
 ## Review workflow
@@ -349,7 +432,9 @@ also configure `todohighlight.include` for the source files.
     { "text": "assumption:", "color": "#82aaff", "backgroundColor": "transparent" },
     { "text": "invariant:", "color": "#ffcb6b", "backgroundColor": "transparent" },
     { "text": "tradeoff:", "color": "#7fdbca", "backgroundColor": "transparent" },
-    { "text": "lean:", "color": "#f78c6c", "backgroundColor": "transparent" }
+    { "text": "lean:", "color": "#f78c6c", "backgroundColor": "transparent" },
+    { "text": "checked-by:", "color": "#c3e88d", "backgroundColor": "transparent" },
+    { "text": "specified-by:", "color": "#89ddff", "backgroundColor": "transparent" }
   ]
 }
 ```

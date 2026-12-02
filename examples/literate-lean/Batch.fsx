@@ -30,6 +30,9 @@ module Batch =
     /// f models the callback; xs and ys represent input and returned batches.
     ///
     /// decision: specifies elementwise correspondence because equal counts permit incorrect results
+    /// decision: states the contract Batch.rs also implements, so neither implementation defines the other
+    /// invariant: each returned item is the callback applied to the item at the same position
+    /// checked-by: examples/literate-lean/Batch.fsx "mapping"
     /// lean: `def MapContract (f : α → β) (xs : Batch α) (ys : Batch β) : Prop := ys.toList = xs.toList.map f`
     let map f (Batch(head, tail)) =
         let mappedHead = f head
@@ -37,10 +40,12 @@ module Batch =
         Batch(mappedHead, mappedTail)
 
     /// Retain matching items in order, returning None when none remain.
-    /// p models keep; xs represents batch; result represents the returned option.
+    /// filter models this function; p models keep, xs the batch, and ys a returned batch.
     ///
     /// decision: exposes an empty selection so dispatch must handle it explicitly
-    /// lean: `def FilterContract (p : α → Bool) (xs : Batch α) (result : Option (Batch α)) : Prop := ParseContract (xs.toList.filter p) result`
+    /// invariant: filtering a returned batch again with the same predicate returns it unchanged
+    /// checked-by: examples/literate-lean/Batch.fsx "filtering twice equals filtering once"
+    /// lean: `def FilterIdempotent (filter : (α → Bool) → Batch α → Option (Batch α)) : Prop := ∀ p xs ys, filter p xs = some ys → filter p ys = some ys`
     let filter keep batch = batch |> toList |> List.filter keep |> parse
 
 /// Skip dispatch or send a nonempty batch; case names correspond directly.
@@ -74,6 +79,8 @@ check "mapping" [11; 12; 13] (sample |> Batch.map ((+) 10) |> Batch.toList)
 check "partial selection" (Some [2; 3])
     (sample |> Batch.filter (fun n -> n > 1) |> Option.map Batch.toList)
 check "empty selection" None (Batch.filter (fun _ -> false) sample)
+check "filtering twice equals filtering once" (Batch.filter (fun n -> n > 1) sample)
+    (sample |> Batch.filter (fun n -> n > 1) |> Option.bind (Batch.filter (fun n -> n > 1)))
 check "skip empty selection" Skip (plan (fun _ -> false) sample)
 check "send remaining items" (Send(Batch(2, [3]))) (plan (fun n -> n > 1) sample)
-printfn "All seven F# examples passed."
+printfn "All eight F# examples passed."

@@ -32,6 +32,9 @@ impl<T> Batch<T> {
     /// f models the callback; xs and ys model self and the returned batch.
     ///
     /// decision: specifies elementwise correspondence because equal lengths permit incorrect results
+    /// decision: states the contract Batch.fsx also implements, so neither implementation defines the other
+    /// invariant: each returned item is the callback applied to the item at the same position
+    /// checked-by: examples/literate-lean/Batch.rs "maps_each_item_in_order"
     /// lean: `def MapContract (f : α → β) (xs : Batch α) (ys : Batch β) : Prop := ys.val = xs.val.map f`
     fn map<U>(self, mut f: impl FnMut(T) -> U) -> Batch<U> {
         let head = f(self.head);

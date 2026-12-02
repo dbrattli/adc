@@ -1,9 +1,9 @@
 # Compact Lean intent in source comments
 
-This example demonstrates the optional `lean:` directive in ADC 0.5.0.
+This example demonstrates the optional `lean:` directive in ADC 0.7.0.
 [Batch.fsx](Batch.fsx) writes formal intent as one-line `lean:` comments beside
 ordinary F# declarations.
-[Batch.rs](Batch.rs) demonstrates the same nonempty model and mapping contract
+[Batch.rs](Batch.rs) implements the same nonempty model and mapping contract
 in Rust; both use the Python tool.
 [leanify.py](../../tools/leanify.py) extracts those statements into a checkable
 Lean view.
@@ -12,30 +12,34 @@ The aim is precise specifications, not proofs of the commented implementation.
 ## Read the example
 
 ```fsharp
-    /// Transform each item, preserving its position on successful return.
-    /// f models the callback; xs and ys represent input and returned batches.
+    /// Retain matching items in order, returning None when none remain.
+    /// filter models this function; p models keep, xs the batch, and ys a returned batch.
     ///
-    /// decision: specifies elementwise correspondence because equal counts permit incorrect results
-    /// lean: `def MapContract (f : α → β) (xs : Batch α) (ys : Batch β) : Prop := ys.toList = xs.toList.map f`
-    let map f (Batch(head, tail)) =
-        let mappedHead = f head
-        let mappedTail = List.map f tail
-        Batch(mappedHead, mappedTail)
+    /// decision: exposes an empty selection so dispatch must handle it explicitly
+    /// invariant: filtering a returned batch again with the same predicate returns it unchanged
+    /// checked-by: examples/literate-lean/Batch.fsx "filtering twice equals filtering once"
+    /// lean: `def FilterIdempotent (filter : (α → Bool) → Batch α → Option (Batch α)) : Prop := ∀ p xs ys, filter p xs = some ys → filter p ys = some ys`
+    let filter keep batch = batch |> toList |> List.filter keep |> parse
 ```
 
-The adjacent `lean:` declaration supplies the formal specification for the F#
-declaration governed by that comment.
-There is no additional `model:` reference: it would repeat the local connection.
-The Lean name need not match the implementation name; `MapContract` describes
-what `map` must satisfy, rather than implementing it again.
-When a specification is defined elsewhere, reference its qualified name and
-file in nearby prose.
+The three lines after the decision work together.
+`invariant:` states the property in prose.
+`checked-by:` names the F# check that fails when the property is violated.
+The adjacent `lean:` declaration states the property formally; it needs no
+`specified-by:` reference, which is for a model in another file.
+
+`FilterIdempotent` is a law: it takes `filter` itself as a parameter and states
+a property of it, without repeating how filtering is computed.
+`MapContract` is the other kind of contract worth writing: `Batch.fsx` and
+`Batch.rs` both implement it, so neither implementation defines the other.
+A law does not replace it; the identity function satisfies every composition
+law for `map`, and only the elementwise contract excludes it.
 
 `decision:` preserves rationale; `lean:` supplies a precise definition.
-Both are ADC directives; formal specifications remain optional.
+All are ADC directives; formal specifications remain optional.
 
-The example includes a nonempty `Batch` subtype and one-line contracts for
-parsing, mapping, filtering, and dispatch planning.
+The example includes a nonempty `Batch` subtype, one-line contracts for
+parsing, mapping, and dispatch planning, and a law for filtering.
 F# head and tail correspond to the subtype's ordered sequence.
 The local prose binds predicate parameters to implementation values.
 Namespace markers and `Batch.toList` supply shared Lean context.
@@ -62,7 +66,7 @@ Without `--check`, the extractor only writes the generated view.
 It overwrites the chosen `.lean` output after successful extraction; use a
 disposable output path and do not edit or commit the generated file.
 
-The F# example runs seven behavior checks.
+The F# example runs eight behavior checks.
 Lean checks the formation of the extracted types and predicates.
 Extractor tests cover comment recognition, indentation, malformed input, and
 mapped compiler diagnostics; compiler tests are skipped if Lean is unavailable.
